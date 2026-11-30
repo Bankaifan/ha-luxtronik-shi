@@ -374,10 +374,11 @@ def test_orchestrator_without_a_status_issue_comments_nowhere_and_still_fails(or
     assert g.silent_orchestrator(T0, r) == 1 and not r.made("issue", "comment") and not r.made("issue", "create")
 
 
-def test_orchestrator_denials_escalate(orch_env):
+def test_orchestrator_denials_escalate(orch_env, capsys):
     orch_env(denials=[DENIAL] * 3)
     r = OrchGh()
     assert g.silent_orchestrator(T0, r) == 1
+    assert "silent orchestrator run: 3 tool call(s) were denied" in capsys.readouterr().out
     comment = r.made("issue", "comment", "57")
     assert comment and "https://x/run/9" in comment[0][-1] and "Bash: gh issue list" in comment[0][-1]
     assert not r.made("issue", "create")  # first failure: no issue yet
