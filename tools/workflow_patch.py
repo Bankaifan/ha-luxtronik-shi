@@ -126,7 +126,9 @@ def apply(branch, sha, remote="origin", main=None):
         print(f"{branch} moved past {sha[:7]}: nothing applied")
         return 0
     base = git("merge-base", sha, f"{remote}/{main}").strip()
-    names = [p for p in git("diff", "-z", "--name-only", "--no-renames", base, sha, "--", PATCH_DIR).split("\0") if p]
+    # A patch file the branch deletes carries nothing to apply (main can hold one that a sync merged unapplied).
+    names = [p for p in git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=d", base, sha, "--",
+                            PATCH_DIR).split("\0") if p]
     if not names:
         print("no workflow patch")
         return 0
@@ -150,7 +152,10 @@ def apply(branch, sha, remote="origin", main=None):
         if run("apply", "--cached", "-", input=text).returncode:
             print(f"refused {p}: the patch does not apply")
             return 3
-        run("rm", "-q", "--cached", "--", p)
+        # Not `git rm --cached`: it refuses a file whose content differs from the checked-out main and from HEAD.
+        if run("update-index", "--force-remove", "--", p).returncode:
+            print(f"refused {p}: the patch file cannot be dropped")
+            return 3
     changed = [p for p in run("diff", "--cached", "-z", "--name-only", "--no-renames", sha).stdout.split("\0") if p]
     bad = [p for p in changed if not p.startswith(PATCH_DIR) and path_refusal(p)]
     if bad:

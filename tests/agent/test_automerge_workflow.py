@@ -1,6 +1,8 @@
 """Guards for the automerge workflow: one run per PR, and a second run must not fail."""
 
+import json
 import os
+import shutil
 import subprocess
 import textwrap
 from pathlib import Path
@@ -199,3 +201,63 @@ def test_merge_step_is_skipped_while_waiting_and_status_event_reruns():
     assert "steps.gate.outputs.wait != 'true'" in text
     assert "github.event.context == 'security-review'" in text
     assert "github.event.state == 'success'" in text
+
+
+# The fake answers `gh api ... --jq EXPR` with the real jq on a fixed PR file list, so the step's own filter runs.
+PATCH_GH = """#!/bin/bash
+if [ "$1" = "api" ]; then jq -r "${@: -1}" "$FILES_JSON"; exit 0; fi
+if [ "$1 $2" = "pr merge" ]; then exit 0; fi
+echo "unexpected gh call: $*" >&2
+exit 99
+"""
+
+
+def _patch_script() -> str:
+    lines = _text().splitlines()
+    start = next(i for i, line in enumerate(lines) if "name: Refuse PRs with a pending workflow patch" in line)
+    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
+    body = []
+    for line in lines[run + 1 :]:
+        if line.strip() and not line.startswith(" " * 10):
+            break
+        body.append(line)
+    return textwrap.dedent("\n".join(body)) + "\n"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq not installed")
+@pytest.mark.parametrize(
+    ("files", "wait"),
+    [
+        ([("tools/a.py", "modified")], False),
+        ([(".agents/workflow-patches/7.patch", "added")], True),
+        ([(".agents/workflow-patches/7.patch", "modified")], True),
+        # The head still holds the renamed patch file.
+        ([(".agents/workflow-patches/7.patch", "renamed")], True),
+        # A patch file the PR deletes (main held it, or workflow-apply dropped it) is not pending in the head.
+        ([(".agents/workflow-patches/5.patch", "removed"), (".github/workflows/a.yml", "modified")], False),
+        ([(".agents/workflow-patches/5.patch", "removed"), (".agents/workflow-patches/7.patch", "added")], True),
+    ],
+)
+def test_only_a_patch_file_in_the_head_holds_the_merge(tmp_path, files, wait):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(PATCH_GH, encoding="utf-8")
+    gh.chmod(0o755)
+    listing = tmp_path / "files.json"
+    listing.write_text(json.dumps([{"filename": name, "status": status} for name, status in files]), encoding="utf-8")
+    script = tmp_path / "step.sh"
+    script.write_text(_patch_script(), encoding="utf-8")
+    output = tmp_path / "output"
+    output.write_text("", encoding="utf-8")
+    env = {
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "PR": "63",
+        "GH_REPO": "owner/repo",
+        "GH_TOKEN": "x",
+        "FILES_JSON": str(listing),
+        "GITHUB_OUTPUT": str(output),
+    }
+    result = subprocess.run(["bash", "-eo", "pipefail", str(script)], env=env, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ("wait=true" in output.read_text(encoding="utf-8")) is wait
