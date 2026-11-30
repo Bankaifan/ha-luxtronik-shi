@@ -110,6 +110,14 @@
     {
       "path": "tests/test_entity_docs.py",
       "why": "project test for the entity docs generator (tools/gen_entity_docs.py); not a template test"
+    },
+    {
+      "path": ".github/workflows/unblocker.yml",
+      "why": "unblocker model step runs with --max-turns 25 instead of 10: a run needed 11 turns and failed (#277); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/agent/test_unblocker_workflow.py",
+      "why": "asserts the unblocker --max-turns cap is at least 25 (#277); to be proposed upstream in agent-template"
     }
   ]
 }
