@@ -92,3 +92,81 @@ def test_apply_refuses_a_patch_that_reaches_other_files(tmp_path, monkeypatch):
     sha = run(work, "rev-parse", "HEAD")
     assert mod.apply("agent/8-x", sha) == 3
     assert run(work, "rev-parse", "origin/agent/8-x") == sha
+
+
+WORKFLOW_A = ".github/workflows/a.yml"
+STALE = ".agents/workflow-patches/5.patch"
+
+
+def patch_text(old, new):
+    return (f"diff --git a/{WORKFLOW_A} b/{WORKFLOW_A}\n--- a/{WORKFLOW_A}\n+++ b/{WORKFLOW_A}\n"
+            f"@@ -1 +1 @@\n-{old}\n+{new}\n")
+
+
+def main_with_a_pending_patch(tmp_path):
+    """A clone whose main already holds a patch file (a sync merged it unapplied), checked out on main like workflow-apply."""
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    run(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    run(tmp_path, "clone", "-q", str(remote), str(work))
+    run(work, "config", "user.name", "Daniel")
+    run(work, "config", "user.email", "d@example.com")
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / WORKFLOW_A).write_text("on: push\n")
+    (work / ".agents" / "workflow-patches").mkdir(parents=True)
+    (work / STALE).write_text(patch_text("on: nothing", "on: never"))  # does not apply to a.yml
+    run(work, "add", ".")
+    run(work, "commit", "-q", "-m", "base")
+    run(work, "push", "-q", "origin", "main")
+    return work
+
+
+def push_branch(work, branch, message):
+    run(work, "add", "-A")
+    run(work, "commit", "-q", "-m", message)
+    run(work, "push", "-q", "origin", branch)
+    sha = run(work, "rev-parse", "HEAD")
+    run(work, "checkout", "-q", "main")
+    return sha
+
+
+def test_apply_drops_a_patch_file_that_main_holds_with_other_content(tmp_path, monkeypatch):
+    work = main_with_a_pending_patch(tmp_path)
+    run(work, "checkout", "-q", "-b", "agent/5-x")
+    (work / STALE).write_text(patch_text("on: push", "on: pull_request"))
+    sha = push_branch(work, "agent/5-x", "Repair the pending patch")
+    monkeypatch.chdir(work)
+
+    assert mod.apply("agent/5-x", sha) == 0
+    run(work, "fetch", "-q", "origin")
+    assert STALE not in run(work, "ls-tree", "-r", "--name-only", "origin/agent/5-x")
+    assert run(work, "show", f"origin/agent/5-x:{WORKFLOW_A}") == "on: pull_request"
+    # The checkout of main the job runs in is left alone.
+    assert run(work, "status", "--porcelain") == ""
+
+
+def test_apply_ignores_a_patch_file_the_branch_deletes(tmp_path, monkeypatch):
+    work = main_with_a_pending_patch(tmp_path)
+    run(work, "checkout", "-q", "-b", "agent/6-x")
+    run(work, "mv", STALE, ".agents/workflow-patches/6.patch")  # the rename an agent run makes for its own issue
+    (work / ".agents" / "workflow-patches" / "6.patch").write_text(patch_text("on: push", "on: pull_request"))
+    sha = push_branch(work, "agent/6-x", "Replace the pending patch")
+    monkeypatch.chdir(work)
+
+    assert mod.apply("agent/6-x", sha) == 0
+    run(work, "fetch", "-q", "origin")
+    files = run(work, "ls-tree", "-r", "--name-only", "origin/agent/6-x")
+    assert ".agents/workflow-patches/" not in files
+    assert run(work, "show", f"origin/agent/6-x:{WORKFLOW_A}") == "on: pull_request"
+
+
+def test_apply_has_nothing_to_do_when_the_branch_only_deletes_a_patch_file(tmp_path, monkeypatch, capsys):
+    work = main_with_a_pending_patch(tmp_path)
+    run(work, "checkout", "-q", "-b", "agent/9-x")
+    run(work, "rm", "-q", STALE)
+    sha = push_branch(work, "agent/9-x", "Drop the pending patch")
+    monkeypatch.chdir(work)
+
+    assert mod.apply("agent/9-x", sha) == 0
+    assert "no workflow patch" in capsys.readouterr().out
+    run(work, "fetch", "-q", "origin")
+    assert run(work, "rev-parse", "origin/agent/9-x") == sha

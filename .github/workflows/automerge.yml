@@ -100,7 +100,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ steps.pr.outputs.number }}
         run: |
-          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')
+          # Only a patch file the head still holds is pending; one the PR deletes (main held it) has nothing left to apply.
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename')
           if grep -q '^\.agents/workflow-patches/' <<<"$files"; then
             echo "wait=true" >> "$GITHUB_OUTPUT"
             echo "PR holds a workflow patch: workflow-apply applies it first"
