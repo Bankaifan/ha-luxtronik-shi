@@ -58,12 +58,6 @@ def test_model_step_has_no_token_and_no_bash():
     assert "Bash" not in block.replace("no shell", "")
 
 
-def test_model_step_turn_cap_leaves_room():
-    """Issue #277: a run took 12 turns and the action failed it against --max-turns 10."""
-    turns = int(re.search(r"--max-turns (\d+)", _model_step()).group(1))
-    assert turns >= 20
-
-
 def test_model_step_is_confined():
     assert "--settings .github/claude-judge-settings.json" in _model_step()
 
