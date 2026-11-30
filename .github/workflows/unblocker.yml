@@ -87,7 +87,7 @@ jobs:
             You have no gh and no shell. Write exactly one file, verdict.json, in the workspace root, in the format of the role.
           claude_args: >-
             --model sonnet
-            --max-turns 10
+            --max-turns 25
             --setting-sources user
             --settings .github/claude-judge-settings.json
             --permission-mode default

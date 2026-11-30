@@ -68,6 +68,12 @@ def test_no_untrusted_event_text_in_run_scripts():
         assert not re.search(r"\.(title|body|head\.ref|head_ref|name)\b", ref) or "label.name" in ref, ref
 
 
+def test_model_step_turn_cap_fits_the_runs():
+    """Issue #277: a run needed 11 turns and the action failed it against --max-turns 10."""
+    caps = re.findall(r"--max-turns (\d+)", _model_step())
+    assert len(caps) == 1 and int(caps[0]) >= 25
+
+
 def test_model_step_allows_both_bots():
     """The approver app labels PRs too, so its label event starts this run; the action refuses unlisted bots (#457)."""
     assert "allowed_bots: ${{ vars.AUTHOR_BOT }},${{ vars.APPROVER_BOT }}" in _model_step()
