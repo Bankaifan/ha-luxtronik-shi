@@ -32,7 +32,7 @@ fi
 dir="${RUNNER_TEMP:-/tmp}/actionlint"
 mkdir -p "$dir"
 tarball="$dir/actionlint.tar.gz"
-curl -fsSL -o "$tarball" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT}/actionlint_${ACTIONLINT}_linux_amd64.tar.gz"
+curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tarball" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT}/actionlint_${ACTIONLINT}_linux_amd64.tar.gz"
 echo "${ACTIONLINT_SHA256}  $tarball" | sha256sum -c -
 tar -xz -C "$dir" -f "$tarball" actionlint
 if [ -n "${GITHUB_PATH:-}" ]; then echo "$dir" >> "$GITHUB_PATH"; fi
