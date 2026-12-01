@@ -47,14 +47,6 @@ def test_without_file_uses_the_script_versions(tmp_path):
     assert "v1.7.7/" in _curl(calls)
 
 
-def test_actionlint_download_retries_transient_errors(tmp_path):
-    r, calls = _run(tmp_path)
-    assert r.returncode == 0, r.stderr
-    curl = _curl(calls).split()
-    assert "--retry" in curl
-    assert "--retry-all-errors" in curl
-
-
 def test_empty_file_keeps_the_script_versions(tmp_path):
     r, calls = _run(tmp_path, pins="")
     assert r.returncode == 0, r.stderr

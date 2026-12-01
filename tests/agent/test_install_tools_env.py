@@ -46,6 +46,21 @@ def test_env_command_runs(tmp_path):
     assert marker.exists()
 
 
+def test_actionlint_download_retries_transient_errors(tmp_path):
+    log = tmp_path / "curl.log"
+    r = _run(tmp_path, {})
+    assert r.returncode == 0, r.stderr
+    curl = tmp_path / "bin" / "curl"
+    curl.write_text(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+    r = subprocess.run(["bash", str(SCRIPT)], check=False, cwd=tmp_path / "work", capture_output=True, text=True,
+                       env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path / "tmp"),
+                            "HOME": str(tmp_path)})
+    assert r.returncode == 0, r.stderr
+    args = log.read_text().split()
+    assert "--retry" in args
+    assert "--retry-all-errors" in args
+
+
 def test_project_env_file_is_ignored(tmp_path):
     marker = tmp_path / "marker"
     r = _run(tmp_path, {}, project_env=f"EXTRA_INSTALL=touch {marker}\n")
