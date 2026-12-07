@@ -126,6 +126,14 @@
     {
       "path": "tests/test_dispatch_workflow.py",
       "why": "guard test for the dispatch workflow run-name and if expressions (#313); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tools/failure_watch.py",
+      "why": "counts an unblocker run that ends at its turn cap like an agent run, so it opens no failure issue (#320); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/agent/test_failure_watch.py",
+      "why": "covers that an unblocker turn cap opens no failure issue (#320); to be proposed upstream in agent-template"
     }
   ]
 }
