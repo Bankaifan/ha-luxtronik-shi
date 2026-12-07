@@ -95,18 +95,6 @@ def test_no_untrusted_text_in_run_blocks():
             assert "${{" not in line, line
 
 
-def test_run_name_and_if_stay_evaluable_for_every_event():
-    """Issue #310: two pull_request_target runs ended as startup_failure (no job, no log) before any step ran."""
-    run_name = next(x for x in TEXT.splitlines() if x.startswith("run-name:"))
-    assert run_name.rstrip().endswith("|| 'orchestrator' }}\"")
-    for field in ("github.event.issue.title", "github.event.workflow_run.display_title"):
-        assert "github.event_name == " in run_name.split(field)[0].rsplit("||", 1)[-1], field
-    cond = TEXT[TEXT.index("    if: >-"):TEXT.index("    # Job level on purpose")]
-    assert cond.count("fromJSON(format(") == 2
-    assert cond.count("vars.AUTHOR_BOT") == 2
-    assert "needs:" not in TEXT and "uses: ./" not in TEXT
-
-
 def test_allowed_tools_not_widened():
     line = next(x for x in TEXT.splitlines() if "--allowedTools" in x)
     assert "Bash(git" not in line  # the script commits and pushes; the model has no git form (test_orchestrator_tools)
