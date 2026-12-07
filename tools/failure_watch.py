@@ -36,7 +36,7 @@ MAIN_ONLY = ("validate.yml",)  # a red PR run belongs to its PR; only main opens
 SELF = "status.yml"  # default only: each caller passes its own workflow file
 ESCALATE_AT = 3
 PART_MAX = 60
-TURN_CAP_WORKFLOWS = ("agent-dev.yml", "agent-fix.yml")  # agent runs that can stop at their --max-turns cap (#562)
+TURN_CAP_WORKFLOWS = ("agent-dev.yml", "agent-fix.yml", "unblocker.yml")  # agent runs that can stop at their --max-turns cap (#562)
 # template-sync.yml: a red `make check` on the applied sync is handed to the developer by the `report` job, which opens
 # the `Template sync <sha>` issue (design 0014, 4.3). (workflow, failed job, failed step prefix, job that took over).
 HANDED_OVER = ("template-sync.yml", "build", "Checks on the result", "report")
