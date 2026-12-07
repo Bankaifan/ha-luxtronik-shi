@@ -146,6 +146,10 @@
     {
       "path": "tests/agent/test_check_failure_cause.py",
       "why": "tests for the failure-cause check (#321); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/test_agent_dev_workflow.py",
+      "why": "guard test for the contexts allowed at job level of the agent-dev workflow (#325); to be proposed upstream in agent-template"
     }
   ]
 }
