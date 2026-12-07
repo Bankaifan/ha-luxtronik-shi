@@ -86,6 +86,16 @@ def test_every_variable_the_run_uses_is_checked_up_front():
     assert {"AUTHOR_CLIENT_ID", "AUTHOR_BOT", "APPROVER_BOT"} <= set(loop)
 
 
+def test_job_level_expressions_use_only_allowed_contexts():
+    """Issue #312: a context not allowed at job level (secrets, steps, env, job) ends the run as startup_failure."""
+    head = TEXT.split("\n    steps:\n", 1)[0]
+    head = re.sub(r"\n    env:\n(?:      .*\n)+", "\n", head + "\n")
+    for ref in re.findall(r"\$\{\{(.*?)\}\}", head, re.DOTALL):
+        assert not re.search(r"\b(secrets|steps|env|job|runner)\.", ref), ref
+    cond = re.search(r"\n    if: >-\n((?:      .*\n)+)", head).group(1)
+    assert not re.search(r"\b(secrets|steps|env|job|runner)\.", cond)
+
+
 def test_write_token_comes_after_model_and_validation():
     assert TEXT.index("id: claude") < TEXT.index("id: writer")
     assert TEXT.index("id: verdict") < TEXT.index("id: writer") < TEXT.index("id: apply")
