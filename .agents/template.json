@@ -40,6 +40,10 @@
       "why": "also stubs sha256sum for the project's checksum-verifying install_tools.sh"
     },
     {
+      "path": "tests/agent/test_rule_keeper_workflow.py",
+      "why": "also checks that the rule-keeper prompt only names allowed commands and that make check tools are installed before the model (issue #309)"
+    },
+    {
       "path": "tests/agent/test_design_parents.py",
       "why": "imports test_status as tests.test_status because the project's tests/ is a package"
     },
