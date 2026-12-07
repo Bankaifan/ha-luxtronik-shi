@@ -31,6 +31,40 @@ def test_allow_list_has_no_branch_commands_and_keeps_commit_and_push():
     assert "Bash(git push origin HEAD)" in ALLOWED
 
 
+def _allowed(command):
+    for entry in ALLOWED.split(","):
+        if not entry.startswith("Bash("):
+            continue
+        pattern = entry[len("Bash("):-1]
+        if pattern.endswith(":*"):
+            if command.startswith(pattern[:-2]):
+                return True
+        elif command == pattern:
+            return True
+    return False
+
+
+def test_commands_named_in_the_prompt_are_allowed():
+    commands = re.findall(r"`((?:make|git|gh|date|wc|ls) [^`]*)`|`(make check)`", PROMPT)
+    named = [a or b for a, b in commands]
+    assert "make check" in named or "plain `make check`" in PROMPT
+    for command in named:
+        if command.startswith("gh pr list --state open"):
+            command = "gh pr list"
+        assert _allowed(command), command
+    assert _allowed("make check")
+    assert not _allowed("make check 2>&1")
+    assert _allowed("git push origin HEAD")
+
+
+def test_tools_for_make_check_are_installed_before_the_model():
+    model = TEXT.index("id: claude")
+    before = TEXT[:model]
+    assert "actions/setup-python" in before
+    assert "bash tools/ci/install_tools.sh" in before
+    assert "never `pip install`" in PROMPT
+
+
 def test_allow_list_is_exact_and_has_no_make_wildcard_or_rm():
     assert "make:*" not in ALLOWED
     assert "rm:*" not in ALLOWED
