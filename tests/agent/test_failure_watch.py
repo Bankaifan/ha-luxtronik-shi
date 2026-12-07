@@ -538,6 +538,15 @@ def test_turn_cap_also_covers_agent_fix_and_an_open_issue_is_left_alone():
     assert "Failures: 2" in f.issues[1]["body"] and f.creates() == []
 
 
+def test_unblocker_run_at_the_turn_cap_opens_no_issue_and_no_rerun():
+    f = Fake()
+    failing(f, 1, wf="unblocker.yml")
+    f.logs[1] = "Claude reported a successful result after 14 turns, exceeding the configured maximum of 10\n"
+    actions, _ = tick(f)
+    assert actions == ["run 1: turn cap, 14 turns over the maximum of 10: no issue, no rerun"]
+    assert f.issues == {} and f.creates() == []
+
+
 def test_other_claude_errors_and_other_workflows_keep_todays_rules():
     f = Fake()
     failing(f, 1, wf="agent-dev.yml")
