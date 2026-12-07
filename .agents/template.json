@@ -138,6 +138,14 @@
     {
       "path": "tests/test_strip_attribution_workflow.py",
       "why": "guard test for the contexts allowed at job level of the strip-attribution workflow (#311); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tools/check/check_failure_cause.py",
+      "why": "check that names a run stopped at its max-turns cap (#321); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/agent/test_check_failure_cause.py",
+      "why": "tests for the failure-cause check (#321); to be proposed upstream in agent-template"
     }
   ]
 }
