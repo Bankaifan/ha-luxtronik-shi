@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/automerge.yml b/.github/workflows/automerge.yml
+index 2883be6..5ec7c92 100644
+--- a/.github/workflows/automerge.yml
++++ b/.github/workflows/automerge.yml
+@@ -144,7 +144,7 @@ jobs:
+           fi
+           # A failed state read is not evidence the PR is closed: it only counts when the state was read and is not OPEN.
+           state=$(gh pr view "$PR" --json state --jq .state 2>/dev/null) || state=""
+-          if { [ -n "$state" ] && [ "$state" != "OPEN" ]; } || printf '%s\n' "$out" | grep -qiE 'Merge already in progress|already merged|not open|unstable status'; then
++          if { [ -n "$state" ] && [ "$state" != "OPEN" ]; } || printf '%s\n' "$out" | grep -qiE 'Merge already in progress|already merged|not open|unstable status|branch can.t be rebased'; then
+             echo "::notice::PR #$PR is ${state:-unknown}; nothing left to enable: $out"
+             exit 0
+           fi
