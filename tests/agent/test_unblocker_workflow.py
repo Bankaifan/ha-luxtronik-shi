@@ -79,6 +79,13 @@ def test_model_step_allows_both_bots():
     assert "allowed_bots: ${{ vars.AUTHOR_BOT }},${{ vars.APPROVER_BOT }}" in _model_step()
 
 
+def test_every_variable_the_run_uses_is_checked_up_front():
+    """Issue #312: allowed_bots uses APPROVER_BOT, an unset one failed the run late and unclearly."""
+    block = _step("Fail if a required repo variable is unset")
+    loop = re.search(r"for n in ([A-Z_ ]+); do", block).group(1).split()
+    assert {"AUTHOR_CLIENT_ID", "AUTHOR_BOT", "APPROVER_BOT"} <= set(loop)
+
+
 def test_write_token_comes_after_model_and_validation():
     assert TEXT.index("id: claude") < TEXT.index("id: writer")
     assert TEXT.index("id: verdict") < TEXT.index("id: writer") < TEXT.index("id: apply")

@@ -34,7 +34,7 @@ jobs:
         env:
           AUTHOR_CLIENT_ID: ${{ vars.AUTHOR_CLIENT_ID }}
         run: |
-          for n in AUTHOR_CLIENT_ID AUTHOR_BOT; do
+          for n in AUTHOR_CLIENT_ID AUTHOR_BOT APPROVER_BOT; do
             [ -n "${!n}" ] || { echo "::error::Repo variable $n is not set (Settings > Secrets and variables > Actions > Variables)."; exit 1; }
           done
       # Read-only token: gate and fetch only.
