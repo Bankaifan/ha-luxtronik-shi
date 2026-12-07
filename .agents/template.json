@@ -146,6 +146,10 @@
     {
       "path": "tests/agent/test_check_failure_cause.py",
       "why": "tests for the failure-cause check (#321); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/agent/test_automerge_workflow.py",
+      "why": "also checks the automerge rebase step (#254); to be proposed upstream in agent-template"
     }
   ]
 }
