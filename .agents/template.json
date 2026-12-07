@@ -134,6 +134,10 @@
     {
       "path": "tests/agent/test_failure_watch.py",
       "why": "covers that an unblocker turn cap opens no failure issue (#320); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/test_strip_attribution_workflow.py",
+      "why": "guard test for the contexts allowed at job level of the strip-attribution workflow (#311); to be proposed upstream in agent-template"
     }
   ]
 }
