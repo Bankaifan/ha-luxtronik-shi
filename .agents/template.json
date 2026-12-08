@@ -150,6 +150,10 @@
     {
       "path": "tests/test_agent_dev_workflow.py",
       "why": "guard test for the contexts allowed at job level of the agent-dev workflow (#325); to be proposed upstream in agent-template"
+    },
+    {
+      "path": "tests/test_risk_workflow.py",
+      "why": "guard test for the contexts, expressions and permissions of the risk workflow (#201); to be proposed upstream in agent-template"
     }
   ]
 }
