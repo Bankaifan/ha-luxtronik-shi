@@ -84,6 +84,8 @@ def test_other_merge_errors_still_fail():
         (1, "Pull request is already merged", 1, "", 0),
         # GitHub refuses auto-merge while the PR is unstable (non-required checks pending): later events retry.
         (1, "GraphQL: Pull request Pull request is in unstable status (enablePullRequestAutoMerge)", 0, "OPEN", 0),
+        # Branch conflicts with main: the PR needs a rebase by its author, the workflow cannot fix it.
+        (1, "GraphQL: This branch can't be rebased (mergePullRequest)", 0, "OPEN", 0),
     ],
 )
 def test_merge_step_exit_code(tmp_path, merge_rc, merge_out, view_rc, view_state, expected_rc):
