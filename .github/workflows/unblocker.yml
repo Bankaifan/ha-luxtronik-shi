@@ -73,7 +73,7 @@ jobs:
       # No app token, no GH_TOKEN, no Bash, no Edit. github_token is the job token (contents: read), which the action
       # requires instead of its OIDC exchange; nothing here can write to GitHub.
       - id: claude
-        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         if: steps.gate.outputs.ok == 'true' && steps.landed.outputs.landed != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
