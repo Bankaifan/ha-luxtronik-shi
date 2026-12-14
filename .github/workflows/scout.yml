@@ -76,7 +76,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: python3 tools/scout_titles.py
       - id: claude
-        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         if: steps.pre.outputs.work == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
