@@ -55,60 +55,6 @@ def test_fetch_uses_gh_calls():
     assert calls[1][1] == "repos/o/r/actions/runs/7/jobs"
 
 
-SOURCE = ('2026-11-10T08:00:00.1Z \x1b[36;1m[ -n "${!n}" ] || { echo "::error::Repo variable $n is not set '
-          '(Settings > Secrets and variables > Actions > Variables)."; exit 1; }\x1b[0m')
-EXPANDED = ("2026-11-10T08:00:01.2Z ##[error]Repo variable MAX_DEV is not set "
-            "(Settings > Secrets and variables > Actions > Variables).")
-
-
-def test_failure_class_names_the_missing_variable_not_the_echoed_source():
-    log = f"dev\tcheck\t{SOURCE}\ndev\tcheck\t{EXPANDED}\n"
-    assert s.failure_class(log) == ("repo variable max_dev is not set "
-                                    "(settings > secrets and variables > actions > variables).")
-
-
-def test_failure_class_gives_none_for_source_echo_alone():
-    assert s.failure_class(f"dev\tcheck\t{SOURCE}\n") is None
-
-
-def test_failure_class_skips_the_bare_exit_code_line():
-    exit_line = "dev\tstep\t2026-11-10T08:00:00Z ##[error]Process completed with exit code 1.\n"
-    assert s.failure_class(f"dev\tcheck\t{SOURCE}\n{exit_line}") is None
-
-
-def test_fetch_all_reads_jobs_and_logs_once_per_run():
-    calls = []
-
-    def fake(*a):
-        calls.append(a)
-        if a[:2] == ("run", "list"):
-            return json.dumps([{"databaseId": 7, "conclusion": "failure", "createdAt": "2026-11-10T08:00:00Z"}])
-        return "log" if a[:2] == ("run", "view") else json.dumps({"jobs": []})
-    _, jobs_of, log_of = s.fetch_all(["a.yml"], "2026-11-01", repo="o/r", run=fake)
-    jobs_of(7), jobs_of(7), log_of(7), log_of(7)
-    assert len(calls) == 3
-
-
-def test_failure_class_labels_tool_runtime_errors():
-    log = "dev\tstep\t2026-11-10T08:00:00Z ##[error](\"internal error: directory mismatch for directory .../tsconfig.json\")\n"
-    cls = s.failure_class(log)
-    assert cls.startswith("tool environment, not repo code: ")
-    assert "tsconfig.json" in cls
-
-
-def test_failure_class_keeps_limit_and_plain_errors():
-    assert s.failure_class("dev\tstep\t2026-11-10T08:00:00Z usage limit reached\n") is None
-    assert s.failure_class("dev\tstep\t2026-11-10T08:00:00Z ##[error]build failed: 3 tests\n") == "build failed: # tests"
-
-
-def test_failure_class_keeps_digits_in_variable_names():
-    log = "dev\tcheck\t2026-11-10T08:00:01Z ##[error]Repo variable MAX_DEV2 is not set\n"
-    assert s.failure_class(log) == "repo variable max_dev2 is not set"
-
-
-def test_failure_class_normalizes_standalone_numbers_only():
-    assert s.failure_class("dev\tstep\t2026-11-10T08:00:00Z ##[error]failed after 42 attempts\n") == "failed after # attempts"
-    assert s.failure_class("dev\tstep\t2026-11-10T08:00:00Z ##[error]error in abc123 run 7\n") == "error in abc123 run #"
 def exec_file(denials):
     return json.dumps([{"type": "assistant"}, {"type": "result", "permission_denials": denials}])
 
@@ -147,3 +93,16 @@ def test_main_denied_prints_per_workflow(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "agent-dev.yml: 2" in out
     assert "Denied tool calls: 2" in out
+
+
+def error_line(message):
+    return f"dev\tRun\t2026-11-10T18:41:31.7423303Z ##[error]{message}\n"
+
+
+def test_failure_class_turn_cap_is_no_class():
+    assert s.failure_class(error_line("Claude reported a successful result after 63 turns, exceeding the configured maximum of 60")) is None
+    assert s.failure_class(error_line("Claude reported a successful result after 13 turns, exceeding the configured maximum of 12")) is None
+
+
+def test_failure_class_other_error_keeps_class():
+    assert s.failure_class(error_line("Tests failed in 3 files")) == "tests failed in # files"

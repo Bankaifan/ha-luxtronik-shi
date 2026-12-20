@@ -1,7 +1,7 @@
 {
   "template": "Bankaifan/agent-template",
-  "synced_sha": "d2cca0546bcbebc9429de1e2b55862e8c1595d07",
-  "synced_version": "1.122",
+  "synced_sha": "3728c757b329dc2375e3078f784d40eb2cb3e93c",
+  "synced_version": "1.123",
   "managed": [
     ".github/workflows/",
     ".github/claude-judge-settings.json",
@@ -150,14 +150,6 @@
     {
       "path": "tests/test_agent_dev_workflow.py",
       "why": "guard test for the contexts allowed at job level of the agent-dev workflow (#325); to be proposed upstream in agent-template"
-    },
-    {
-      "path": "tools/actions_watch.py",
-      "why": "opens the failure issue when GitHub refuses a rerun as not retryable (#208); to be proposed upstream in agent-template"
-    },
-    {
-      "path": "tests/agent/test_actions_watch.py",
-      "why": "covers the rerun that GitHub refuses as not retryable (#208); to be proposed upstream in agent-template"
     },
     {
       "path": "tests/test_risk_workflow.py",

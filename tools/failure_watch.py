@@ -13,6 +13,7 @@ from urllib.parse import quote
 import ghcall
 import guard_mark
 import liveness
+import run_stats
 from agent_guard import add_labels, park, same_login
 
 TITLE_PREFIX = "Failing workflow: "
@@ -36,13 +37,13 @@ MAIN_ONLY = ("validate.yml",)  # a red PR run belongs to its PR; only main opens
 SELF = "status.yml"  # default only: each caller passes its own workflow file
 ESCALATE_AT = 3
 PART_MAX = 60
-TURN_CAP_WORKFLOWS = ("agent-dev.yml", "agent-fix.yml", "unblocker.yml")  # agent runs that can stop at their --max-turns cap (#562)
+TURN_CAP_WORKFLOWS = ("agent-dev.yml", "agent-fix.yml", "agent-review.yml", "agent-security-review.yml", "unblocker.yml")  # agent runs that can stop at their --max-turns cap (#562, #851)
 # template-sync.yml: a red `make check` on the applied sync is handed to the developer by the `report` job, which opens
 # the `Template sync <sha>` issue (design 0014, 4.3). (workflow, failed job, failed step prefix, job that took over).
 HANDED_OVER = ("template-sync.yml", "build", "Checks on the result", "report")
 _BAD = re.compile(r"[^A-Za-z0-9 ._:/()-]")
 _FIELD = re.compile(r"^(Failures|Reopened|Last run|Closed by): (.*)$", re.MULTILINE)
-_TURN_CAP = re.compile(r"reported a successful result after (\d+) turns,\s+exceeding the configured maximum of (\d+)")
+_TURN_CAP = run_stats.TURN_CAP_RE
 
 
 def _api(path, run):

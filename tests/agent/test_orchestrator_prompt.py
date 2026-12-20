@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 WF = Path(__file__).resolve().parent.parent.parent / ".github" / "workflows" / "orchestrator.yml"
 
 # Calls the orchestrator tried in runs that ended silently (issue #57); none may be allowed.
@@ -48,15 +50,24 @@ def _prompt():
     return " ".join(text[text.index("prompt: |"):text.index("claude_args:")].split())
 
 
+@pytest.mark.template_only  # the new start line is in .agents/workflow-patches/313.patch; a project's workflow does not have it yet
 def test_prompt_starts_every_issue_the_script_names():
     # One run started one issue ("pick the next issue"); the script now names all issues that fit the free slots.
     prompt = _prompt()
-    assert "Start ALL of these issues in this run, in this order: ${{ steps.pre.outputs.start }}" in prompt
+    assert "format('Start ALL of these issues in this run, in this order: {0}', steps.pre.outputs.start)" in prompt
     assert "an empty list means start nothing" in prompt
     assert "Never start an issue that is not in that start list" in prompt
     assert "${{ steps.cand.outputs.list }}" in prompt and "never pick or read any other issue" in prompt
     assert "pick the next issue" not in prompt
     assert "A prio:1 issue may start even with 2 open agent:dev issues" not in prompt
+
+
+@pytest.mark.template_only  # the dispatcher line is in .agents/workflow-patches/313.patch, which projects do not get
+def test_dispatcher_on_never_tells_the_model_to_start_issues():
+    prompt = _prompt()
+    assert "With the dispatcher on, start nothing in this step" in prompt
+    assert "${{ vars.DISPATCH == 'on' && 'With the dispatcher on" in prompt
+    assert "|| format('Start ALL of these issues in this run" in prompt
 
 
 def test_design_split_issues_run_in_parallel_and_are_not_created_by_the_prompt():
