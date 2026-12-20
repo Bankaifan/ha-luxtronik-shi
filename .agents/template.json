@@ -164,6 +164,10 @@
       "why": "guard test for the valid contexts and permissions in risk.yml (#201); to be proposed upstream in agent-template"
     },
     {
+      "path": ".github/workflows/automerge.yml",
+      "why": "a branch that cannot be rebased is no failure of the automerge step (#254, #193); to be proposed upstream in agent-template"
+    },
+    {
       "path": "tests/agent/test_automerge_workflow.py",
       "why": "a branch that cannot be rebased is no failure of the automerge step (#254); to be proposed upstream in agent-template"
     }
