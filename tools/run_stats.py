@@ -24,6 +24,7 @@ EXEC_NAME = re.compile(r"(.+\.yml)__(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\.json")
 CLAUDE_MARK = "claude-code-action"
 # Heuristic (design 0014): a failed run whose failed-step log mentions a limit or rate error. Not a guarantee.
 LIMIT_RE = re.compile(r"rate.?limit|usage limit|too many requests|\b429\b", re.IGNORECASE)
+TURN_CAP_RE = re.compile(r"reported a successful result after (\d+) turns,\s+exceeding the configured maximum of (\d+)")
 ROLES = {"orchestrator.yml": "orchestrator", "agent-dev.yml": "dev", "agent-fix.yml": "fix",
          "agent-review.yml": "review", "agent-security-review.yml": "security review", "scout.yml": "scout",
          "unblocker.yml": "unblocker", "rule-keeper.yml": "rule keeper", "intake.yml": "intake"}
@@ -131,14 +132,12 @@ STAMP_RE = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z\s*")
 ANSI_RE = re.compile(r"(?:\x1b|\^\[)\[[0-9;]*m")  # the escape itself, or its caret form in a captured log
 ERROR_MARK = "##[error]"
 GENERIC_RE = re.compile(r"^Process completed with exit code \d+\.?$")
-NUMBER_RE = re.compile(r"(?<![a-z_\d])\d+")  # a standalone number becomes #; a digit run in an identifier (MAX_DEV2) stays
-TOOL_RE = re.compile(r"\binternal error:", re.IGNORECASE)  # runtime message of the agent tool, not repo code
-TOOL_LABEL = "tool environment, not repo code: "
 
 
 def failure_class(log):
-    """Normalized first error annotation of a failed model run (digits become #), or None. Limit or rate errors are
-    not a role failure and give None. Heuristic (design 0015): same text = same class.
+    """Normalized first error annotation of a failed model run (digits become #), or None. Limit or rate errors and
+    turn-cap stops (the work was done, #562) are not a role failure and give None.
+    Heuristic (design 0015): same text = same class.
     Only a line the runner marks `##[error]` counts. `gh run view --log-failed` returns the whole job log, with every
     step script and the model prompt echoed in it; any line that merely contains "error" or "failed" made unrelated
     failures one class (#749, #762). The bare `Process completed with exit code N` is no class either."""
@@ -149,9 +148,10 @@ def failure_class(log):
         if not text.startswith(ERROR_MARK):
             continue
         text = text[len(ERROR_MARK):].strip()
+        if TURN_CAP_RE.search(text):
+            return None
         if text and not GENERIC_RE.match(text):
-            label = TOOL_LABEL if TOOL_RE.search(text) else ""
-            return label + NUMBER_RE.sub("#", text.lower())[:120]
+            return re.sub(r"\d+", "#", text.lower())[:120]
     return None
 
 

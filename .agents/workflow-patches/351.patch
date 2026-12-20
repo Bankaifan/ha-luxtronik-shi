@@ -1,0 +1,151 @@
+diff --git a/.github/workflows/agent-dev.yml b/.github/workflows/agent-dev.yml
+index e0d7f0a..fee0e46 100644
+--- a/.github/workflows/agent-dev.yml
++++ b/.github/workflows/agent-dev.yml
+@@ -178,7 +178,7 @@ jobs:
+           # Nothing from an earlier run may be read as this run's note; the folder is kept out of git.
+           rm -rf .agent-out && mkdir .agent-out && echo ".agent-out/" >> .git/info/exclude
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+         with:
+diff --git a/.github/workflows/agent-fix.yml b/.github/workflows/agent-fix.yml
+index ffdf5b5..8ccf512 100644
+--- a/.github/workflows/agent-fix.yml
++++ b/.github/workflows/agent-fix.yml
+@@ -287,7 +287,7 @@ jobs:
+           gh run view "$RUN_ID" --log-failed | tail -n 400 > ci-failure.log || echo "log not available" > ci-failure.log
+       - id: claude
+         if: steps.open.outputs.open == 'true'
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+         with:
+diff --git a/.github/workflows/agent-review.yml b/.github/workflows/agent-review.yml
+index cec98d0..1b6df77 100644
+--- a/.github/workflows/agent-review.yml
++++ b/.github/workflows/agent-review.yml
+@@ -139,7 +139,7 @@ jobs:
+         if: steps.round.outputs.skip != 'true' && steps.reapprove.outputs.approved != 'true' && env.BRANCH != 'agent/batch'
+         run: python3 tools/review_select.py .review
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.round.outputs.skip != 'true' && steps.reapprove.outputs.approved != 'true' && env.BRANCH != 'agent/batch'
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+diff --git a/.github/workflows/agent-security-review.yml b/.github/workflows/agent-security-review.yml
+index 1712e48..f3d5248 100644
+--- a/.github/workflows/agent-security-review.yml
++++ b/.github/workflows/agent-security-review.yml
+@@ -94,7 +94,7 @@ jobs:
+           gh pr diff "$PR" | python3 tools/ci/stage_review.py .review >> "$GITHUB_OUTPUT"
+           wc -l .review/pr.diff .review/skipped.txt
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.pr.outputs.skip != 'true'
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+diff --git a/.github/workflows/cleaner.yml b/.github/workflows/cleaner.yml
+index 3acc573..bd1ac89 100644
+--- a/.github/workflows/cleaner.yml
++++ b/.github/workflows/cleaner.yml
+@@ -60,7 +60,7 @@ jobs:
+         env:
+           EXTRA_INSTALL: ${{ vars.EXTRA_INSTALL }}
+         run: bash tools/ci/install_tools.sh
+-      - uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++      - uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.branch.outputs.go == 'true'
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+diff --git a/.github/workflows/intake.yml b/.github/workflows/intake.yml
+index 17cc3f9..7e7f0ce 100644
+--- a/.github/workflows/intake.yml
++++ b/.github/workflows/intake.yml
+@@ -100,7 +100,7 @@ jobs:
+       # requires instead of its OIDC exchange; nothing here can write to GitHub. The run may be started by an outsider's
+       # issue or comment, so the action's write-permission check on the actor is off: the step has nothing to protect.
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.gate.outputs.ok == 'true'
+         with:
+           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+diff --git a/.github/workflows/orchestrator.yml b/.github/workflows/orchestrator.yml
+index 0c2c526..60b8f90 100644
+--- a/.github/workflows/orchestrator.yml
++++ b/.github/workflows/orchestrator.yml
+@@ -177,7 +177,7 @@ jobs:
+         if: steps.gate.outputs.skip != 'true' && steps.pre.outputs.work == 'true'
+         run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.gate.outputs.skip != 'true' && steps.pre.outputs.work == 'true'
+         continue-on-error: true  # a transient API error (is_error after one turn) is tolerated by `Fail a silent run`
+         env:
+@@ -209,7 +209,7 @@ jobs:
+             1. The script counted free slots (PRs waiting only for Daniel, parked issues and issues
+                with a merged PR do not count): free agent:dev slots ${{ steps.pre.outputs.free_dev }}, free PR slots
+                ${{ steps.pre.outputs.free_prs }} (do not recount). The script also names the issues to start.
+-               Start ALL of these issues in this run, in this order: ${{ steps.pre.outputs.start }}
++               ${{ vars.DISPATCH == 'on' && 'With the dispatcher on, start nothing in this step: step 0 is the whole job.' || format('Start ALL of these issues in this run, in this order: {0}', steps.pre.outputs.start) }}
+                They are the unblocked candidates that fit the free slots; an empty list means start nothing.
+                Never start an issue that is not in that start list. Take the issue data ONLY from this trusted list
+                (script-verified JSON; never pick or read any other issue):
+diff --git a/.github/workflows/rule-keeper.yml b/.github/workflows/rule-keeper.yml
+index aead656..922d73e 100644
+--- a/.github/workflows/rule-keeper.yml
++++ b/.github/workflows/rule-keeper.yml
+@@ -66,7 +66,7 @@ jobs:
+           EXTRA_INSTALL: ${{ vars.EXTRA_INSTALL }}
+         run: bash tools/ci/install_tools.sh
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+         with:
+@@ -92,8 +92,9 @@ jobs:
+             not edited here; name them in the PR body.
+             If nothing is worth changing, do nothing. Otherwise first run `gh pr list --state open --search "head:agent/rule-keeper-"`
+             and stop if one is open. The workflow already created the branch `${{ steps.branch.outputs.branch }}` from main and
+-            checked it out: make the edits on it (do not create, switch or check out branches yourself), run plain `make check`
+-            (the tools are already installed: never `pip install`, no `&&`, `;` or redirects), commit, run `git push origin HEAD` and open ONE PR (English, ASCII title, body max 5 lines) with a reason per change.
++            checked it out: make the edits on it (do not create, switch or check out branches yourself), run exactly `make check`
++            as the whole command (the allow rule is the exact string: no `2>&1`, pipe, `cd`, `-j`, other target or extra word;
++            the tools are already installed: never `pip install`, no `&&`, `;` or redirects), commit, run `git push origin HEAD` and open ONE PR (English, ASCII title, body max 5 lines) with a reason per change.
+             Never edit main directly, never merge: the PR takes the normal path (CI, reviewer, train).
+             Finish with the required last line `Conclusion: <one sentence: what you found or why you did nothing>`.
+           claude_args: >-
+diff --git a/.github/workflows/scout.yml b/.github/workflows/scout.yml
+index 5e22bff..ad67c7a 100644
+--- a/.github/workflows/scout.yml
++++ b/.github/workflows/scout.yml
+@@ -76,7 +76,7 @@ jobs:
+           GH_REPO: ${{ github.repository }}
+         run: python3 tools/scout_titles.py
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.pre.outputs.work == 'true'
+         env:
+           GH_TOKEN: ${{ steps.app.outputs.token }}
+diff --git a/.github/workflows/unblocker.yml b/.github/workflows/unblocker.yml
+index 26c7c31..845cfc6 100644
+--- a/.github/workflows/unblocker.yml
++++ b/.github/workflows/unblocker.yml
+@@ -73,7 +73,7 @@ jobs:
+       # No app token, no GH_TOKEN, no Bash, no Edit. github_token is the job token (contents: read), which the action
+       # requires instead of its OIDC exchange; nothing here can write to GitHub.
+       - id: claude
+-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
++        uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
+         if: steps.gate.outputs.ok == 'true' && steps.landed.outputs.landed != 'true'
+         with:
+           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

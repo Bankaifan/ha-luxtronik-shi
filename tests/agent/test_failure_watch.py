@@ -538,6 +538,18 @@ def test_turn_cap_also_covers_agent_fix_and_an_open_issue_is_left_alone():
     assert "Failures: 2" in f.issues[1]["body"] and f.creates() == []
 
 
+def test_turn_cap_of_the_review_workflows_opens_no_issue_either():
+    f = Fake()
+    failing(f, 1, wf="agent-review.yml")
+    f.logs[1] = CAP_LOG
+    failing(f, 2, wf="agent-security-review.yml")
+    f.logs[2] = CAP_LOG.replace("64", "14").replace("60", "13")
+    actions, _ = tick(f)
+    assert actions == ["run 1: turn cap, 64 turns over the maximum of 60: no issue, no rerun",
+                       "run 2: turn cap, 14 turns over the maximum of 13: no issue, no rerun"]
+    assert f.issues == {} and f.creates() == []
+
+
 def test_unblocker_run_at_the_turn_cap_opens_no_issue_and_no_rerun():
     f = Fake()
     failing(f, 1, wf="unblocker.yml")

@@ -33,6 +33,18 @@ class Gh(Fake):
         return [a for a in self.calls if a[:2] == ("run", "rerun")]
 
 
+class Refuses(Gh):
+    """Fake gh whose rerun GitHub refuses with STDERR."""
+
+    stderr = "run 7 cannot be rerun; This workflow run cannot be retried"
+
+    def __call__(self, *a):
+        if a[:2] == ("run", "rerun"):
+            self.calls.append(a)
+            raise ghcall.GhError(1, list(a), stderr=self.stderr)
+        return super().__call__(*a)
+
+
 def setup(run, jobs=None, attempt=1):
     f = Gh()
     run["run_attempt"] = attempt
@@ -70,6 +82,24 @@ def test_second_attempt_is_a_normal_failure(conclusion, jobs):
     assert not f.reruns() and len(f.creates()) == 1
 
 
+def test_refused_rerun_is_counted_as_a_failure():
+    f = Refuses()
+    f.runs = [mkrun(7, "orchestrator.yml", "startup_failure")]
+    f.jobs[7] = {"jobs": []}
+    assert "opened failure issue" in aw.handle(f.runs[0], KEY, False, f)
+    assert len(f.reruns()) == 1 and len(f.creates()) == 1
+
+
+def test_rate_limited_refused_rerun_still_stops_the_watch():
+    f = Refuses()
+    f.stderr = "API rate limit exceeded for installation"
+    f.runs = [mkrun(7, "orchestrator.yml", "startup_failure")]
+    f.jobs[7] = {"jobs": []}
+    with pytest.raises(ghcall.GhError):
+        aw.handle(f.runs[0], KEY, False, f)
+    assert not f.creates()
+
+
 def test_agent_run_at_the_turn_cap_is_neither_rerun_nor_an_issue():
     """Issue #562: the work was done, the run only ran past --max-turns; the job is red but nothing repeats it."""
     f = setup(mkrun(14, "agent-fix.yml", "failure"))
@@ -87,38 +117,6 @@ def test_rate_limited_run_is_neither_rerun_nor_an_issue():
     f.logs[16] = "gh: API rate limit exceeded for installation ID 180079554."
     assert aw.handle(f.runs[0], KEY, False, f) == "run 16: GitHub API rate limit: no issue, no rerun"
     assert not f.reruns() and not f.creates()
-
-
-def test_run_that_cannot_be_rerun_becomes_an_issue():
-    class Locked(Gh):
-        def __call__(self, *a):
-            if a[:2] == ("run", "rerun"):
-                raise ghcall.GhError(1, a, stderr="run 7 cannot be rerun; This workflow run cannot be retried")
-            return super().__call__(*a)
-
-    f = Locked()
-    run = mkrun(7, "orchestrator.yml", "startup_failure")
-    run["run_attempt"] = 1
-    f.runs = [run]
-    f.jobs[7] = {"jobs": []}
-    assert "opened failure issue" in aw.handle(run, KEY, False, f)
-    assert len(f.creates()) == 1
-
-
-def test_other_rerun_errors_still_raise():
-    class Broken(Gh):
-        def __call__(self, *a):
-            if a[:2] == ("run", "rerun"):
-                raise ghcall.GhError(1, a, stderr="HTTP 500")
-            return super().__call__(*a)
-
-    f = Broken()
-    run = mkrun(7, "orchestrator.yml", "startup_failure")
-    run["run_attempt"] = 1
-    f.runs = [run]
-    f.jobs[7] = {"jobs": []}
-    with pytest.raises(ghcall.GhError):
-        aw.handle(run, KEY, False, f)
 
 
 def test_real_failure_is_never_rerun():

@@ -15,7 +15,7 @@ TEMPLATE_DESIGNS = frozenset({
     "docs/design/0007-orchestrator-events.md", "docs/design/0008-failure-watch.md", "docs/design/0009-test-scoping.md",
     "docs/design/0010-large-sync-security-review.md", "docs/design/0011-automatic-template-sync.md", "docs/design/0012-actions-watcher.md",
     "docs/design/0013-parallel-pr-version-conflicts.md", "docs/design/0014-template-sync-by-script.md", "docs/design/0015-model-free-dispatcher.md",
-    "docs/design/0016-extension-points.md", "docs/design/0017-safety-boundary.md",
+    "docs/design/0016-extension-points.md", "docs/design/0017-safety-boundary.md", "docs/design/0018-thread-sessions.md",
 })
 
 
