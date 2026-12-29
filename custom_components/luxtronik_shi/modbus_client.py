@@ -9,7 +9,11 @@ from datetime import UTC, datetime
 
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
-from pymodbus.pdu import ExceptionResponse
+
+try:
+    from pymodbus.pdu import ExceptionResponse
+except ImportError:  # pymodbus >= 3.17 renamed it
+    from pymodbus.pdu import PDUexception as ExceptionResponse
 
 from .registers import RegKind
 
