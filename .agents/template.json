@@ -64,6 +64,10 @@
       "why": "make check also runs the project checks (tools/check_version.py); it does not run the template-only tools/check/check_version_bump.py (no VERSION and no .agents/managed.json here, design 0011 4.1)"
     },
     {
+      "path": "tests/conftest.py",
+      "why": "the bluetooth fixture tolerates a habluetooth without util.recover_adapter, which the installed Home Assistant test dependencies need; the template conftest lacks this"
+    },
+    {
       "path": "tests/agent/test_managed_guard.py",
       "why": "only test_repo_managed_file_lists_tools_and_makefile is skipped when .agents/managed.json is missing: that file exists only in the template (design 0011 4.1c); every other test runs"
     },
